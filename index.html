@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elite Attendance | Digital Executive Ledger</title>
+    
+    <!-- Properly Formatted Favicon (URL Encoded SVG for high compatibility) -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='28' fill='%230f172a'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='65' font-weight='900' fill='%233b82f6'%3EA%3C/text%3E%3C/svg%3E">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f8fafc;
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        /* --- LUXURY SCROLLBAR --- */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #3b82f6 0%, #1e40af 100%);
+            border: 2px solid #f1f5f9;
+            border-radius: 100px;
+        }
+
+        .luxury-gradient {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .attendance-btn {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .attendance-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+        }
+
+        .status-p { background-color: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
+        .status-a { background-color: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+        /* --- LOADER --- */
+        #loader-overlay {
+            position: fixed;
+            inset: 0;
+            background: #0f172a;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.6s ease, visibility 0.6s;
+        }
+
+        .loader-diamond {
+            width: 60px;
+            height: 60px;
+            border: 3px solid #3b82f6;
+            transform: rotate(45deg);
+            animation: diamondSpin 1.5s infinite ease-in-out;
+        }
+
+        @keyframes diamondSpin {
+            0% { transform: rotate(45deg) scale(0.8); }
+            50% { transform: rotate(225deg) scale(1.1); }
+            100% { transform: rotate(405deg) scale(0.8); }
+        }
+
+        .loading-hide { opacity: 0; visibility: hidden; }
+
+        /* --- NAV CIRCLE BUTTON --- */
+        .nav-circle {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: #3b82f6;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.4s ease;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+        .nav-circle:hover {
+            transform: rotate(90deg) scale(1.1);
+            background: #2563eb;
+        }
+
+        /* Responsive table adjustment */
+        .table-container {
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .avatar-shadow {
+            box-shadow: 0 8px 20px -5px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="text-slate-900">
+
+    <!-- Luxury Loader -->
+    <div id="loader-overlay">
+        <div class="loader-diamond"></div>
+        <div class="mt-6 text-white tracking-[0.4em] text-[10px] uppercase font-bold">Synchronizing Matrix</div>
+    </div>
+
+    <!-- Navigation Bar -->
+    <nav class="fixed top-0 left-0 right-0 z-[100] px-4 py-3">
+        <div class="max-w-7xl mx-auto glass-card rounded-[2rem] px-6 py-2 flex items-center justify-between shadow-lg">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 luxury-gradient rounded-xl flex items-center justify-center text-white font-black text-xl">A</div>
+                <span class="font-extrabold text-slate-900 hidden sm:block tracking-tight">Elite Ledger</span>
+            </div>
+            
+            <div class="flex items-center gap-6">
+                <div class="hidden md:flex gap-6 text-xs font-bold uppercase tracking-widest text-slate-500">
+                    <a href="#analytics" class="hover:text-blue-600 transition-colors">Analytics</a>
+                    <a href="#register" class="hover:text-blue-600 transition-colors">Enrollment</a>
+                </div>
+                <button onclick="toggleMobileMenu()" class="nav-circle group">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="luxury-gradient relative overflow-hidden pt-32 pb-20 md:pt-48 md:pb-40">
+        <div class="absolute top-0 right-0 w-full h-full opacity-5 pointer-events-none">
+            <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" class="w-full h-full scale-150">
+                <path fill="#FFFFFF" d="M45,-78C58.3,-71.4,69.1,-58.8,76.4,-44.6C83.7,-30.4,87.4,-14.7,86.2,-0.7C85.1,13.2,79,25.4,71.2,36.5C63.5,47.5,54.1,57.5,42.4,64.8C30.6,72.1,16.6,76.8,1.4,74.3C-13.8,71.8,-30.2,62,-44.8,51.8C-59.4,41.5,-72.2,30.8,-78.9,17.1C-85.6,3.4,-86.3,-13.3,-80.4,-27.6C-74.5,-41.8,-62,-53.7,-48.5,-60.1C-35.1,-66.6,-20.7,-67.6,-3.6,-61.4C13.5,-55.1,31.7,-84.6,45,-78Z" transform="translate(100 100)" />
+            </svg>
+        </div>
+        
+        <div class="container mx-auto px-6 relative z-10 text-center md:text-left">
+            <div class="max-w-4xl mx-auto md:mx-0">
+                <span class="inline-block px-4 py-1.5 mb-6 text-[10px] md:text-xs font-bold tracking-[0.3em] text-blue-400 uppercase bg-blue-900/30 rounded-full border border-blue-500/20">
+                    Next-Gen Educational Tracing
+                </span>
+                <h1 class="text-4xl md:text-7xl font-extrabold text-white mb-6 leading-[1.1] tracking-tight">
+                    Professional <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">Attendance</span> <br class="hidden md:block"/>Matrix Management.
+                </h1>
+                <p class="text-lg md:text-xl text-slate-400 mb-10 leading-relaxed max-w-2xl mx-auto md:mx-0">
+                    A sophisticated 2D array-based ledger designed for high-performance student tracking. Fully adaptive for mobile governance.
+                </p>
+                <div class="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-4">
+                    <a href="#register" class="w-full sm:w-auto px-10 py-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-2xl transition-all shadow-2xl shadow-blue-500/30 text-center">
+                        Launch Register
+                    </a>
+                    <a href="#analytics" class="w-full sm:w-auto px-10 py-4 bg-white/5 hover:bg-white/10 text-white font-bold rounded-2xl transition-all border border-white/10 text-center backdrop-blur-sm">
+                        View Analytics
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container mx-auto px-4 md:px-6 -mt-12 md:-mt-16">
+        <!-- Analytics Section -->
+        <div id="analytics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-12">
+            <div class="glass-card rounded-[2rem] p-6 shadow-xl border-white/50">
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="p-3 bg-blue-100 text-blue-600 rounded-2xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Enrollment</span>
+                </div>
+                <div class="text-3xl font-extrabold text-slate-900" id="dash-total">0</div>
+            </div>
+
+            <div class="glass-card rounded-[2rem] p-6 shadow-xl border-white/50">
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="p-3 bg-green-100 text-green-600 rounded-2xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2h2a2 2 0 002-2zM9 19h6m-6 0l6-6m0 0v6a2 2 0 002 2h2a2 2 0 002-2v-6a2 2 0 00-2-2h-2a2 2 0 00-2 2zm0 0V5a2 2 0 00-2-2h-2a2 2 0 00-2 2v14a2 2 0 002 2h2a2 2 0 002-2z" /></svg>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Presence Rate</span>
+                </div>
+                <div class="text-3xl font-extrabold text-slate-900" id="dash-rate">0%</div>
+            </div>
+
+            <div class="glass-card rounded-[2rem] p-6 shadow-xl border-white/50">
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="p-3 bg-purple-100 text-purple-600 rounded-2xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Top Attendee</span>
+                </div>
+                <div class="text-lg font-bold text-slate-900 truncate" id="dash-best">None</div>
+            </div>
+
+            <div class="glass-card rounded-[2rem] p-6 shadow-xl border-white/50">
+                <div class="flex items-center gap-4 mb-4">
+                    <div class="p-3 bg-amber-100 text-amber-600 rounded-2xl">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Academic Year</span>
+                </div>
+                <div class="text-lg font-bold text-slate-900" id="dash-session">...</div>
+            </div>
+        </div>
+
+        <!-- Main Workspace -->
+        <div id="register" class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-20">
+            <!-- Sidebar: Add Student -->
+            <div class="lg:col-span-4 xl:col-span-3 order-2 lg:order-1">
+                <div class="bg-white rounded-[2.5rem] shadow-2xl p-8 border border-slate-100 lg:sticky lg:top-24">
+                    <h2 class="text-2xl font-black text-slate-900 mb-6">Enrollment</h2>
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Student Name</label>
+                            <input type="text" id="studentNameInput" 
+                                   placeholder="Full Name" 
+                                   class="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all font-medium">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Gender Selection</label>
+                            <div class="grid grid-cols-2 gap-3">
+                                <button onclick="setGender('M')" id="btn-male" class="gender-btn py-3 rounded-xl border-2 border-slate-100 font-bold text-sm transition-all bg-slate-50 text-slate-500 active-gender">Boy</button>
+                                <button onclick="setGender('F')" id="btn-female" class="gender-btn py-3 rounded-xl border-2 border-slate-100 font-bold text-sm transition-all bg-slate-50 text-slate-500">Girl</button>
+                            </div>
+                        </div>
+                        <button onclick="addNewStudent()" 
+                                class="w-full bg-slate-900 hover:bg-blue-600 text-white font-bold py-5 rounded-2xl transition-all shadow-xl flex items-center justify-center gap-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4" /></svg>
+                            Add Student
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content: The Table -->
+            <div class="lg:col-span-8 xl:col-span-9 order-1 lg:order-2">
+                <div class="bg-white rounded-[2.5rem] shadow-2xl border border-slate-100 overflow-hidden">
+                    <div class="p-6 md:p-8 border-b border-slate-50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div>
+                            <h3 class="text-xl font-black text-slate-900">Attendance Matrix</h3>
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1" id="dash-date">...</p>
+                        </div>
+                        <button onclick="exportData()" class="px-5 py-2.5 bg-blue-50 text-blue-600 text-xs font-black rounded-xl hover:bg-blue-100 transition-all uppercase tracking-widest">
+                            Export Matrix
+                        </button>
+                    </div>
+
+                    <div class="table-container overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[700px]">
+                            <thead>
+                                <tr class="bg-slate-50/50">
+                                    <th class="p-6 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b">Student Profile</th>
+                                    <th class="p-6 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b text-center">Mon</th>
+                                    <th class="p-6 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b text-center">Tue</th>
+                                    <th class="p-6 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b text-center">Wed</th>
+                                    <th class="p-6 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b text-center">Thu</th>
+                                    <th class="p-6 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b text-center">Fri</th>
+                                    <th class="p-6 text-[10px] font-black text-slate-400 uppercase tracking-widest border-b text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendance-body" class="divide-y divide-slate-50">
+                                <!-- JS Injection -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div id="empty-state" class="hidden py-24 text-center">
+                        <div class="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-6 text-slate-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                        </div>
+                        <h4 class="text-slate-900 font-black">Register Empty</h4>
+                        <p class="text-slate-400 text-sm mt-2">Initialize enrollment via the sidebar.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Navigation Overlay -->
+    <div id="mobile-menu" class="fixed inset-0 bg-slate-900/95 backdrop-blur-xl z-[200] flex flex-col items-center justify-center transition-all duration-500 opacity-0 pointer-events-none">
+        <button onclick="toggleMobileMenu()" class="absolute top-10 right-10 w-12 h-12 rounded-full border border-white/20 text-white flex items-center justify-center hover:bg-white/10 transition-all">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+        <div class="flex flex-col items-center gap-8 text-center">
+            <a href="#analytics" onclick="toggleMobileMenu()" class="text-4xl font-black text-white hover:text-blue-400 transition-colors">Analytics</a>
+            <a href="#register" onclick="toggleMobileMenu()" class="text-4xl font-black text-white hover:text-blue-400 transition-colors">Register</a>
+            <div class="w-20 h-1 bg-blue-600 rounded-full my-4"></div>
+            <p class="text-slate-500 font-bold uppercase tracking-[0.3em] text-[10px]">Elite Attendance System v2.1</p>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-10 right-6 left-6 md:left-auto md:right-10 bg-slate-900 text-white px-8 py-5 rounded-[2rem] shadow-2xl flex items-center gap-4 transform translate-y-40 transition-all duration-500 z-[1000]">
+        <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-[10px] font-black">!</div>
+        <span id="toast-msg" class="font-bold text-sm">Operation Successful</span>
+    </div>
+
+    <script>
+        /**
+         * 2D ARRAY DATA STRUCTURE
+         * Columns: [0: Name, 1: Gender (M/F), 2: Mon, 3: Tue, 4: Wed, 5: Thu, 6: Fri]
+         */
+        let attendanceMatrix = [
+            ["Abdul Razak", "M", true, true, true, true, true],
+            ["Abdul Nasir", "M", true, true, false, true, true],
+            ["Dua Batool", "F", true, false, true, true, false],
+            ["Zubair Ahmed", "M", false, true, true, false, true],
+            ["Sara Khan", "F", true, true, true, true, true]
+        ];
+
+        let selectedGender = "M";
+
+        window.onload = () => {
+            const now = new Date();
+            const year = now.getFullYear();
+            const academicYear = now.getMonth() < 6 ? `${year-1}-${year}` : `${year}-${year+1}`;
+            document.getElementById('dash-session').innerText = `Year ${academicYear}`;
+
+            document.getElementById('dash-date').innerText = now.toLocaleDateString('en-GB', { 
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+            });
+            
+            setTimeout(() => {
+                document.getElementById('loader-overlay').classList.add('loading-hide');
+                renderAttendance();
+            }, 1200);
+        };
+
+        /**
+         * DEFAULT IMAGES FOR STUDENTS
+         */
+        function getAvatarUrl(name, gender) {
+            const set = gender === "M" ? "boy" : "girl";
+            return `https://avatar.iran.liara.run/public/${set}?username=${encodeURIComponent(name)}`;
+        }
+
+        function renderAttendance() {
+            const tbody = document.getElementById('attendance-body');
+            const emptyState = document.getElementById('empty-state');
+            
+            if (attendanceMatrix.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                updateDashboardStats(0, 0, "None");
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = '';
+
+            attendanceMatrix.forEach((row, rowIndex) => {
+                const name = row[0];
+                const gender = row[1];
+                const tr = document.createElement('tr');
+                tr.className = "group hover:bg-slate-50/80 transition-all";
+
+                const avatarUrl = getAvatarUrl(name, gender);
+
+                let rowHtml = `
+                    <td class="p-6">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-2xl overflow-hidden bg-white avatar-shadow p-1 border border-slate-100">
+                                <img src="${avatarUrl}" alt="Profile" class="w-full h-full object-contain" 
+                                     onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random'">
+                            </div>
+                            <div>
+                                <div class="font-black text-slate-900 text-sm tracking-tight">${name}</div>
+                                <div class="text-[9px] text-slate-400 font-black uppercase tracking-widest mt-0.5">ID: ELITE-${100 + rowIndex}</div>
+                            </div>
+                        </div>
+                    </td>
+                `;
+
+                for (let col = 2; col <= 6; col++) {
+                    const status = row[col];
+                    rowHtml += `
+                        <td class="p-6 text-center">
+                            <button onclick="toggleAttendance(${rowIndex}, ${col})" 
+                                    class="attendance-btn w-12 h-12 rounded-2xl font-black text-[10px] uppercase tracking-tighter ${status ? 'status-p' : 'status-a'}">
+                                ${status ? 'P' : 'A'}
+                            </button>
+                        </td>
+                    `;
+                }
+
+                rowHtml += `
+                    <td class="p-6 text-center">
+                        <button onclick="deleteRow(${rowIndex})" class="p-2 text-slate-300 hover:text-red-500 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        </button>
+                    </td>
+                `;
+
+                tr.innerHTML = rowHtml;
+                tbody.appendChild(tr);
+            });
+
+            calculateAnalytics();
+        }
+
+        function calculateAnalytics() {
+            const total = attendanceMatrix.length;
+            if (total === 0) return;
+
+            let totalPossible = total * 5;
+            let presentCount = 0;
+            let bestName = "N/A";
+            let maxPoints = -1;
+
+            attendanceMatrix.forEach(row => {
+                let studentPoints = 0;
+                for (let i = 2; i <= 6; i++) {
+                    if (row[i]) {
+                        presentCount++;
+                        studentPoints++;
+                    }
+                }
+                if (studentPoints > maxPoints) {
+                    maxPoints = studentPoints;
+                    bestName = row[0];
+                }
+            });
+
+            const rate = ((presentCount / totalPossible) * 100).toFixed(1);
+            updateDashboardStats(total, rate, bestName);
+        }
+
+        function updateDashboardStats(total, rate, best) {
+            document.getElementById('dash-total').innerText = total;
+            document.getElementById('dash-rate').innerText = rate + "%";
+            document.getElementById('dash-best').innerText = best;
+        }
+
+        function setGender(g) {
+            selectedGender = g;
+            const btnM = document.getElementById('btn-male');
+            const btnF = document.getElementById('btn-female');
+            
+            if (g === 'M') {
+                btnM.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+                btnM.classList.remove('bg-slate-50', 'text-slate-500', 'border-slate-100');
+                btnF.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                btnF.classList.add('bg-slate-50', 'text-slate-500', 'border-slate-100');
+            } else {
+                btnF.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+                btnF.classList.remove('bg-slate-50', 'text-slate-500', 'border-slate-100');
+                btnM.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                btnM.classList.add('bg-slate-50', 'text-slate-500', 'border-slate-100');
+            }
+        }
+
+        function addNewStudent() {
+            const input = document.getElementById('studentNameInput');
+            const name = input.value.trim();
+            if (!name) { triggerToast("Candidate name required"); return; }
+
+            const loader = document.getElementById('loader-overlay');
+            loader.classList.remove('loading-hide');
+
+            setTimeout(() => {
+                attendanceMatrix.push([name, selectedGender, true, true, true, true, true]);
+                input.value = "";
+                renderAttendance();
+                loader.classList.add('loading-hide');
+                triggerToast(`${name} enrolled successfully`);
+            }, 1000);
+        }
+
+        function toggleAttendance(row, col) {
+            attendanceMatrix[row][col] = !attendanceMatrix[row][col];
+            renderAttendance();
+        }
+
+        function deleteRow(idx) {
+            const name = attendanceMatrix[idx][0];
+            attendanceMatrix.splice(idx, 1);
+            renderAttendance();
+            triggerToast(`Removed ${name}`);
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            const isOpen = menu.classList.contains('opacity-100');
+            if (isOpen) {
+                menu.classList.replace('opacity-100', 'opacity-0');
+                menu.classList.add('pointer-events-none');
+            } else {
+                menu.classList.replace('opacity-0', 'opacity-100');
+                menu.classList.remove('pointer-events-none');
+            }
+        }
+
+        function triggerToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('translate-y-40');
+            setTimeout(() => toast.classList.add('translate-y-40'), 3000);
+        }
+
+        function exportData() {
+            console.log("Elite Matrix Export:");
+            console.table(attendanceMatrix);
+            triggerToast("Matrix exported to console");
+        }
+
+        // Initialize gender button state
+        setGender('M');
+    </script>
+</body>
+</html>
